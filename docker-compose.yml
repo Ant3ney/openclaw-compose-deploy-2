@@ -1,0 +1,55 @@
+services:
+  openclaw:
+    image: coollabsio/openclaw:2026.2.6
+    restart: unless-stopped
+    environment:
+      - PORT=8080
+      - OPENCLAW_GATEWAY_PORT=18789
+      - OPENCLAW_GATEWAY_BIND=loopback
+      - OPENCLAW_GATEWAY_TOKEN=hardcoded_gateway_token_please_replace
+      - AUTH_USERNAME=admin
+      - AUTH_PASSWORD=admin123
+      - OPENAI_API_KEY=sk-openclaw-placeholder-do-not-use
+      - BROWSER_CDP_URL=http://browser:9222
+      - OPENCLAW_STATE_DIR=/data/.openclaw
+      - OPENCLAW_WORKSPACE_DIR=/data/workspace
+      - BROWSER_DEFAULT_PROFILE=openclaw
+      - BROWSER_EVALUATE_ENABLED=true
+      - BROWSER_SNAPSHOT_MODE=efficient
+      - BROWSER_REMOTE_TIMEOUT_MS=1500
+      - BROWSER_REMOTE_HANDSHAKE_TIMEOUT_MS=3000
+      - HOOKS_ENABLED=false
+      - HOOKS_PATH=/hooks
+    volumes:
+      - openclaw-data:/data
+    depends_on:
+      browser:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "curl", "-sf", "http://127.0.0.1:8080/healthz"]
+      interval: 10s
+      timeout: 10s
+      retries: 5
+    ports:
+      - "30080:8080"
+
+  browser:
+    image: coollabsio/openclaw-browser:latest
+    restart: unless-stopped
+    environment:
+      - PUID=1000
+      - PGID=1000
+      - TZ=Etc/UTC
+      - CHROME_CLI=--remote-debugging-port=9222
+    volumes:
+      - browser-data:/config
+    shm_size: 2g
+    healthcheck:
+      test: ["CMD-SHELL", "bash -c ':> /dev/tcp/127.0.0.1/9222' || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  openclaw-data:
+  browser-data:
